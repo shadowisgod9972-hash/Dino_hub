@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Dino Camp: Wild Frontier</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#17291e;color:#fff;font-family:system-ui,Arial}
+#game{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:10px 10px auto 10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.pill{background:#102019d9;border:1px solid #8ba78a;border-radius:12px;padding:7px 10px;font-size:13px;text-shadow:0 1px 2px #000}
+#help{position:fixed;left:10px;bottom:12px;background:#102019df;border:1px solid #8ba78a;border-radius:12px;padding:9px 12px;font-size:12px;max-width:54%;line-height:1.4}
+#vitals{position:fixed;left:10px;top:58px;width:min(245px,58vw);display:grid;gap:5px;pointer-events:none}
+.vital{background:#102019dc;border:1px solid #8ba78a;border-radius:9px;padding:5px 7px;font-size:11px}
+.vitalhead{display:flex;justify-content:space-between;margin-bottom:3px}
+.track{height:9px;background:#27362b;border-radius:8px;overflow:hidden}
+.fill{height:100%;width:100%;border-radius:8px;transition:width .2s}
+#healthFill{background:#e35e59}#hungerFill{background:#e8b94f}
+#msg{position:fixed;left:50%;top:112px;transform:translateX(-50%);background:#14251eea;padding:9px 14px;border-radius:12px;border:1px solid #c2d6a3;text-align:center;max-width:80%;font-size:13px}
+#actions{position:fixed;right:12px;bottom:15px;display:grid;grid-template-columns:repeat(2,76px);gap:7px}
+button{border:1px solid #d0e4ad;background:#203b2ce8;color:white;border-radius:14px;padding:12px 5px;font-weight:700;font-size:12px;touch-action:none}
+#stick{position:fixed;left:14px;bottom:18px;width:110px;height:110px;border-radius:50%;background:#d8e8d033;border:2px solid #d8e8d077;touch-action:none}
+#nub{position:absolute;left:34px;top:34px;width:42px;height:42px;border-radius:50%;background:#e4f0d8aa}
+#panel{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#12251df5;border:2px solid #c2d6a3;border-radius:16px;padding:18px;width:min(320px,85vw);text-align:center}
+#intro{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(#07150dcc,#102b20ee),radial-gradient(ellipse at center,#527b43,#10251a);text-align:center}
+.introcard{width:min(520px,94vw);padding:24px 20px;border:2px solid #c6dda0;border-radius:22px;background:#10251af2;box-shadow:0 18px 60px #0009}
+.introcard h1{font-size:clamp(28px,7vw,46px);margin:5px 0;color:#e5f4b9;text-shadow:0 3px #263d24}
+.introcard p{line-height:1.5;color:#dce9d2}
+.introbuttons{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px}
+.introbuttons button{font-size:14px;padding:13px 18px}
+#tutorial{display:none;position:fixed;inset:0;z-index:21;align-items:center;justify-content:center;padding:16px;background:#06120deF}
+.tutcard{width:min(460px,94vw);max-height:88vh;overflow:auto;padding:20px;border:2px solid #c6dda0;border-radius:18px;background:#14291f}
+.tutcard h2{margin-top:0;color:#e5f4b9}
+.tutcard li{margin:9px 0;line-height:1.4;text-align:left}
+.tutcard button{margin-top:12px}
+#panel button{margin:5px}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="pill">🌲 WILD FRONTIER</div><div class="pill" id="eggs">🥚 Eggs: 0</div><div class="pill" id="pets">🦖 Dino pals: 0</div><div class="pill" id="time">🌤️ Day 1</div><div class="pill" id="health">❤️ 100</div><div class="pill" id="resources">🪵 0 | 🪨 0 | 🍃 0</div></div>
+<div id="vitals">
+ <div class="vital"><div class="vitalhead"><b>❤️ HEALTH</b><span id="healthText">100/100</span></div><div class="track"><div class="fill" id="healthFill"></div></div></div>
+ <div class="vital"><div class="vitalhead"><b>🍖 HUNGER</b><span id="hungerText">100/100</span></div><div class="track"><div class="fill" id="hungerFill"></div></div></div>
+</div>
+<div id="msg">Welcome to your camp! Explore the forest and find a nest.</div>
+<div id="help">Move: WASD / arrows or joystick<br>Collect resources, craft gear, and defend yourself. Save stores your progress on this device.</div>
+<div id="stick"><div id="nub"></div></div>
+<div id="actions"><button id="steal">🥚 STEAL EGG</button><button id="hatch">🔥 HATCH</button><button id="feed">🍃 FEED DINO</button><button id="look">🏕️ CAMP</button><button id="attack">🛡️ ATTACK</button><button id="gather">🪵 GATHER</button><button id="craft">🔨 CRAFT</button><button id="save">💾 SAVE</button><button id="inventoryBtn">🎒 BAG</button><button id="heal">🩹 HEAL</button><button id="eat">🍎 EAT</button></div>
+<div id="panel"><h2>🎒 Inventory & Crafting</h2><div id="inventory"></div><button onclick="closePanel()">Close</button></div>
+<div id="intro">
+ <div class="introcard">
+  <div style="font-size:54px">🦖 🌲 🥚</div>
+  <h1>DINO CAMP</h1>
+  <p><b>WILD FRONTIER</b></p>
+  <p>Your camp is the last safe place beside a vast prehistoric forest. Explore the wilderness, find dinosaur nests, bring eggs home, and raise your own dinosaur companions.</p>
+  <p><i>Survive. Discover. Hatch. Grow.</i></p>
+  <div class="introbuttons">
+   <button onclick="startGame()">▶ START ADVENTURE</button>
+   <button onclick="showTutorial()">📖 HOW TO PLAY</button>
+  </div>
+ </div>
+</div>
+<div id="tutorial">
+ <div class="tutcard">
+  <h2>📖 Survivor's Field Guide</h2>
+  <p>Here is how to begin your adventure:</p>
+  <ol>
+   <li><b>Explore:</b> Move with WASD or arrow keys on a computer, or use the joystick on mobile.</li>
+   <li><b>Find eggs:</b> Search the forest for nests. Walk close to an egg and tap <b>STEAL EGG</b>.</li>
+   <li><b>Return to camp:</b> Tap <b>CAMP</b> to return, then use <b>HATCH</b> near camp.</li>
+   <li><b>Raise your dino:</b> Your baby dinosaur follows you and grows into an adult over time. Rarer dinosaurs take longer.</li>
+   <li><b>Gather materials:</b> Tap <b>GATHER</b> to collect wood, stone and leaves.</li>
+   <li><b>Craft:</b> Use <b>CRAFT</b> to make a spear, bandage or camp fence upgrade. Check the material costs first.</li>
+   <li><b>Defend yourself:</b> Wild dinosaurs can hurt you when they get close. Tap <b>ATTACK</b> when one is nearby. A spear makes attacks stronger.</li>
+   <li><b>Save:</b> Tap <b>SAVE</b> to store your progress in this browser. Use the same browser and device to load it later.</li>
+  </ol>
+  <p><b>Tip:</b> Keep an eye on your health and return to camp when you need to plan your next trip.</p>
+  <button onclick="hideTutorial()">Got it!</button>
+ </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script>
+const canvas=document.querySelector('#game'), scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc5d4);scene.fog=new THREE.Fog(0x9bc5d4,35,115);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;
+scene.add(new THREE.HemisphereLight(0xd9efff,0x40512c,2));const sun=new THREE.DirectionalLight(0xfff1cf,2.3);sun.position.set(-25,40,20);sun.castShadow=true;scene.add(sun);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.9});
+const green=mat(0x477b3e),dark=mat(0x254b2b),wood=mat(0x765033),stone=mat(0x777e75),skin=mat(0x315fbd),white=mat(0xf3e6c9);
+function box(x,y,z,sx,sy,sz,m){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function sphere(x,y,z,r,m){let o=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),mat(0x4d783c));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+for(let i=0;i<190;i++){let x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.abs(x)<13&&Math.abs(z)<13)continue;let h=3+Math.random()*5;let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,h*.45,7),wood);trunk.position.set(x,h*.225,z);scene.add(trunk);let crown=sphere(x,h*.65,z,1.4+Math.random()*1.5,Math.random()>.5?green:dark);crown.scale.y=1.25;}
+ // camp
+box(0,.35,0,12,.7,10,wood);box(0,1.5,-3.5,5,2.5,.25,mat(0x8c5b35));let roof= new THREE.Mesh(new THREE.ConeGeometry(4.6,2.5,4),mat(0x9b5837));roof.position.set(0,3,-3.5);roof.rotation.y=Math.PI/4;scene.add(roof);
+for(let i=0;i<8;i++){let a=i*Math.PI/4;let x=7*Math.cos(a),z=6*Math.sin(a);box(x,.4,z,.6,.8,.6,stone)}
+// player
+const player=new THREE.Group();scene.add(player);let body=sphere(0,1,0,.55,skin);body.scale.set(.75,1.2,.55);sphere(0,1.9,0,.38,mat(0xd6a57c));box(0,2.27,0,.55,.12,.5,mat(0x293d65));for(let s of [-1,1])box(s*.27,.3,0,.22,.6,.25,mat(0x222b36));player.position.set(0,0,7);
+// nests and dinos
+const rarities=[{n:'Common',c:0xd8c5a0,t:45},{n:'Uncommon',c:0x74c77a,t:90},{n:'Rare',c:0x5a9be8,t:150},{n:'Epic',c:0xb66de0,t:240},{n:'Legendary',c:0xffb52e,t:360}];
+let nests=[],eggs=[],dinosaurs=[];function makeDino(x,z,scale=1,color=0x5e9850){let g=new THREE.Group();scene.add(g);let m=mat(color);let b=sphere(0,.9,0,.8,m);b.scale.set(1.35,.8,.7);let head=sphere(1.15,1.3,0,.45,m);for(let k of [-1,1]){let leg=box(-.35,.35,k*.38,.25,.7,.25,m)}let tail=box(-1.15,.75,0,1.1,.18,.2,m);tail.rotation.z=-.2;g.position.set(x,0,z);g.scale.setScalar(scale);g.userData={baseX:x,baseZ:z,phase:Math.random()*5};return g}
+for(let i=0;i<10;i++){let x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;if(Math.abs(x)<14&&Math.abs(z)<14)x+=25;let d=makeDino(x,z,.8+Math.random()*.55,[0x658b45,0x8b7650,0x526f8f][i%3]);dinosaurs.push(d)}
+for(let i=0;i<7;i++){let x=(Math.random()-.5)*68,z=(Math.random()-.5)*68;if(Math.abs(x)<15&&Math.abs(z)<15)z-=22;let r=rarities[Math.floor(Math.random()*rarities.length)];let nest=sphere(x,.18,z,1,wood);nest.scale.set(1.5,.3,1.2);let egg=sphere(x,.65,z,.42,mat(r.c));egg.scale.set(.65,1,.65);nests.push({x,z,r,egg,stolen:false})}
+let held=[],day=1,nearest=null,clock=0;
+let resources={wood:0,stone:0,leaves:0,berries:3}, health=100, hunger=100, bandages=0, attackCooldown=0, hurtCooldown=0;
+let campLevel=1;
+function say(t){document.querySelector('#msg').textContent=t}
+function updateHUD(){document.querySelector('#eggs').textContent='🥚 Eggs: '+held.length;document.querySelector('#pets').textContent='🦖 Dino pals: '+dinosaurs.filter(d=>d.userData.pet).length}
+function distance(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
+function steal(){if(!nearest||distance(player.position,nearest)>5){say('Find a nest first — get close to a glowing egg.');return}if(nearest.stolen){say('This nest is empty.');return}nearest.stolen=true;nearest.egg.visible=false;held.push({r:nearest.r,born:0});say(nearest.r.n+' egg collected! Take it back to camp to hatch.');updateHUD()}
+function hatch(){if(distance(player.position,{x:0,z:0})>12){say('Return to your camp fire to hatch an egg.');return}if(!held.length){say('No eggs yet. Explore the forest!');return}let e=held.shift();let d=makeDino((Math.random()-.5)*5,(Math.random()-.5)*5,.35,e.r.c);d.userData.pet=true;d.userData.r=e.r;d.userData.age=0;dinosaurs.push(d);say('A baby '+e.r.n+' dinosaur hatched! It will grow up over time.');updateHUD()}
+function feed(){let pet=dinosaurs.find(d=>d.userData.pet);if(!pet){say('Hatch a dinosaur first.');return}pet.userData.age+=20;grow(pet);say('You fed your dinosaur some forest leaves!')}
+function grow(d){let r=d.userData.r,age=d.userData.age;let p=Math.min(1,age/r.t);d.scale.setScalar(.35+.65*p);if(p>=1&&!d.userData.adult){d.userData.adult=true;say('Your '+r.n+' dinosaur is now an adult!');}}
+function camp(){player.position.set(0,0,7);say('Back at camp. Hatch eggs near the fire.')}
+function updateExtraHUD(){
+ document.querySelector('#health').textContent='❤️ '+Math.max(0,Math.round(health));
+ document.querySelector('#resources').textContent='🪵 '+resources.wood+' | 🪨 '+resources.stone+' | 🍃 '+resources.leaves;
+ document.querySelector('#healthText').textContent=Math.round(health)+'/100';
+ document.querySelector('#hungerText').textContent=Math.round(hunger)+'/100';
+ document.querySelector('#healthFill').style.width=Math.max(0,health)+'%';
+ document.querySelector('#hungerFill').style.width=Math.max(0,hunger)+'%';
+}
+function gather(){
+ resources.wood+=2+Math.floor(Math.random()*3);
+ resources.stone+=1+Math.floor(Math.random()*2);
+ resources.leaves+=2+Math.floor(Math.random()*3);
+ resources.berries+=1+Math.floor(Math.random()*2);
+ updateExtraHUD();say('You gathered wood, stone, leaves and wild berries.');
+}
+function showInventory(){
+ document.querySelector('#panel').style.display='block';
+ document.querySelector('#inventory').innerHTML=
+ '<p>❤️ Health: '+Math.round(health)+'/100 · 🍖 Hunger: '+Math.round(hunger)+'/100</p>'+
+ '<p>🪵 Wood: '+resources.wood+'<br>🪨 Stone: '+resources.stone+'<br>🍃 Leaves: '+resources.leaves+'<br>🍎 Wild berries: '+resources.berries+'<br>🩹 Bandages: '+bandages+'<br>🗡️ Wooden spear: '+(hasSpear?'Yes':'No')+'<br>🥚 Eggs: '+held.length+'<br>🦖 Dino companions: '+dinosaurs.filter(d=>d.userData.pet).length+'</p>'+
+ '<button onclick="craft()">Open crafting recipes</button>';
+}
+function craft(){
+ document.querySelector('#panel').style.display='block';
+ document.querySelector('#inventory').innerHTML=
+ '<p><b>Crafting bench</b></p><p>🪵 '+resources.wood+' wood · 🪨 '+resources.stone+' stone · 🍃 '+resources.leaves+' leaves</p>'+
+ '<button onclick="makeItem(\'spear\')">Wooden spear<br>4 wood + 2 stone</button>'+
+ '<button onclick="makeItem(\'medkit\')">Leaf bandage<br>5 leaves + 1 wood</button>'+
+ '<button onclick="makeItem(\'fence\')">Upgrade camp fence<br>8 wood + 4 stone</button>'+
+ '<button onclick="showInventory()">View backpack</button>';
+}
+function heal(){
+ if(bandages<=0){say('No bandages! Craft one with 5 leaves and 1 wood.');return}
+ if(health>=100){say('Your health is already full.');return}
+ bandages--;health=Math.min(100,health+40);updateExtraHUD();say('You used a leaf bandage and restored 40 health.');saveGame(false);
+}
+function eat(){
+ if(resources.berries<=0){say('No berries! Gather supplies in the forest.');return}
+ if(hunger>=100){say('You are not hungry right now.');return}
+ resources.berries--;hunger=Math.min(100,hunger+30);updateExtraHUD();say('You ate wild berries. Hunger restored.');saveGame(false);
+}
+function makeItem(item){
+ if(item==='spear' && resources.wood>=4 && resources.stone>=2){resources.wood-=4;resources.stone-=2;hasSpear=true;say('Wooden spear crafted! Your attacks are stronger.')}
+ else if(item==='medkit' && resources.leaves>=5 && resources.wood>=1){resources.leaves-=5;resources.wood--;bandages++;say('Leaf bandage added to your inventory. Tap HEAL to use it.')}
+ else if(item==='fence' && resources.wood>=8 && resources.stone>=4){resources.wood-=8;resources.stone-=4;campLevel++;say('Camp fence upgraded to level '+campLevel+'.')}
+ else {say('Not enough materials for that recipe.');return}
+ closePanel();updateExtraHUD();saveGame(false);
+}
+let hasSpear=false;
+function attack(){
+ if(attackCooldown>0){say('Catch your breath before attacking again.');return}
+ attackCooldown=0.65;
+ let target=null,best=4.8;
+ for(const d of dinosaurs){if(d.userData.pet||d.userData.defeated)continue;let dd=distance(player.position,d.position);if(dd<best){best=dd;target=d}}
+ if(!target){say('No wild dinosaur close enough. Get nearer, then attack.');return}
+ target.userData.hp=(target.userData.hp??(hasSpear?4:7))-(hasSpear?2:1);
+ if(target.userData.hp<=0){target.userData.defeated=true;target.visible=false;resources.wood+=2;resources.leaves+=2;say('The wild dinosaur fled! You collected supplies nearby.')}
+ else say('You hit the dinosaur! It is trying to get away.');
+ updateExtraHUD();
+}
+function saveGame(show=true){
+ const data={x:player.position.x,z:player.position.z,hunger,bandages,held:held.map(e=>({rarity:e.r.n})),pets:dinosaurs.filter(d=>d.userData.pet).map(d=>({rarity:d.userData.r.n,age:d.userData.age,adult:!!d.userData.adult,x:d.position.x,z:d.position.z})),resources,health,day,hasSpear,campLevel,nests:nests.map(n=>n.stolen)};
+ try{localStorage.setItem('dinoCampSaveV2',JSON.stringify(data));if(show)say('Progress saved on this device!');}catch(e){say('Could not save in this browser.');}
+}
+function loadGame(){
+ try{
+ const raw=localStorage.getItem('dinoCampSaveV2');if(!raw)return;
+ const data=JSON.parse(raw);player.position.set(data.x||0,0,data.z??7);
+ resources=data.resources||resources;health=data.health??100;hunger=data.hunger??100;bandages=data.bandages??0;day=data.day||1;hasSpear=!!data.hasSpear;campLevel=data.campLevel||1;
+ (data.nests||[]).forEach((stolen,i)=>{if(stolen&&nests[i]){nests[i].stolen=true;nests[i].egg.visible=false}});
+ held=(data.held||[]).map(e=>({r:rarities.find(r=>r.n===e.rarity)||rarities[0],born:0}));
+ (data.pets||[]).forEach(e=>{let r=rarities.find(r=>r.n===e.rarity)||rarities[0];let d=makeDino(e.x||0,e.z||0,.35,r.c);d.userData.pet=true;d.userData.r=r;d.userData.age=e.age||0;d.userData.adult=!!e.adult;grow(d)});
+ document.querySelector('#time').textContent='🌤️ Day '+day;updateHUD();updateExtraHUD();say('Saved adventure loaded. Welcome back!');
+ }catch(e){say('Save data could not be loaded. Starting a new adventure.')}
+}
+document.querySelector('#steal').onclick=steal;document.querySelector('#hatch').onclick=hatch;document.querySelector('#feed').onclick=feed;document.querySelector('#look').onclick=camp;document.querySelector('#attack').onclick=attack;document.querySelector('#gather').onclick=gather;document.querySelector('#craft').onclick=craft;document.querySelector('#save').onclick=()=>saveGame(true);document.querySelector('#inventoryBtn').onclick=showInventory;document.querySelector('#heal').onclick=heal;document.querySelector('#eat').onclick=eat;
+function closePanel(){document.querySelector('#panel').style.display='none'}
+function showTutorial(){document.querySelector('#tutorial').style.display='flex'}
+function hideTutorial(){document.querySelector('#tutorial').style.display='none'}
+function startGame(){document.querySelector('#intro').style.display='none';hideTutorial();say('Adventure started! Explore the forest and watch out for wild dinosaurs.')}
+
+let keys={};onkeydown=e=>keys[e.key.toLowerCase()]=true;onkeyup=e=>keys[e.key.toLowerCase()]=false;
+let joy={x:0,y:0};const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);moveJoy(e)};stick.onpointermove=e=>{if(e.buttons)moveJoy(e)};stick.onpointerup=stick.onpointercancel=()=>{joy={x:0,y:0};nub.style.transform='translate(0,0)'};
+function moveJoy(e){let r=stick.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),l=Math.hypot(x,y),s=Math.min(1,48/(l||1));joy={x:x*s/48,y:y*s/48};nub.style.transform=`translate(${joy.x*42}px,${joy.y*42}px)`}
+let last=performance.now();function animate(now){requestAnimationFrame(animate);let dt=Math.min(.04,(now-last)/1000);last=now;let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;let len=Math.hypot(x,z);if(len){player.position.x+=x/len*9*dt;player.position.z+=z/len*9*dt;player.rotation.y=Math.atan2(x,z)}
+player.position.x=THREE.MathUtils.clamp(player.position.x,-82,82);player.position.z=THREE.MathUtils.clamp(player.position.z,-82,82);
+camera.position.lerp(new THREE.Vector3(player.position.x,player.position.y+9,player.position.z+13),.09);camera.lookAt(player.position.x,1,player.position.z);
+nearest=null;let best=999;nests.forEach(n=>{let dd=distance(player.position,n);if(dd<best){best=dd;nearest=n}});if(best>5)nearest=null;
+attackCooldown=Math.max(0,attackCooldown-dt);hurtCooldown=Math.max(0,hurtCooldown-dt);
+hunger=Math.max(0,hunger-dt*.22);
+if(hunger<=0 && health>0 && now%1500<40){health=Math.max(0,health-2);say('You are starving! Eat berries to restore hunger.');}
+updateExtraHUD();
+dinosaurs.forEach(d=>{
+ if(d.userData.defeated)return;
+ if(d.userData.pet){d.userData.age+=dt;grow(d);d.position.x+=(player.position.x-d.position.x)*dt*.12;d.position.z+=(player.position.z-d.position.z)*dt*.12}
+ else{
+  d.position.x=d.userData.baseX+Math.sin(now*.0003+d.userData.phase)*1.5;
+  d.position.z=d.userData.baseZ+Math.cos(now*.00025+d.userData.phase)*1.5;
+  let near=distance(player.position,d.position);
+  if(near<2.4 && hurtCooldown<=0){health=Math.max(0,health-8);hurtCooldown=1.4;updateExtraHUD();say(health<=0?'You are exhausted! Return to camp and craft a bandage.':'A wild dinosaur bumped you! Keep your distance.');}
+ }
+});
+clock+=dt;if(clock>60){clock=0;day++;document.querySelector('#time').textContent='🌤️ Day '+day;saveGame(false)}
+renderer.render(scene,camera)}
+requestAnimationFrame(animate);onresize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)};
+updateHUD();updateExtraHUD();loadGame();updateExtraHUD();
+</script></body></html>
